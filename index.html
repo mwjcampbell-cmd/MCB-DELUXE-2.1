@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Matty Campbell Building</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{
+  --bg:#000; --fg:#fff; --panel:#111; --muted:#666; --line:#444; --accent:#fff;
+}
+*{box-sizing:border-box}
+body{margin:0; font-family:system-ui, Arial, sans-serif; background:var(--bg); color:var(--fg)}
+header{background:#000; padding:12px 16px; text-align:center; border-bottom:1px solid var(--line)}
+nav{display:flex; background:#111; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5}
+nav .menu-toggle{display:none}
+nav .menu-scroll{display:flex; overflow:auto; -webkit-overflow-scrolling:touch}
+nav button{flex:0 0 auto; background:#111; color:#fff; padding:12px; border:none; border-right:1px solid var(--line); cursor:pointer; font-weight:600; transition:0.2s; font-size:14px;}
+nav button:last-child{border-right:none}
+nav button:hover{background:#1a1a1a}
+@media(max-width:700px){
+  nav{align-items:center}
+  nav .menu-scroll{display:none}
+  nav .menu-toggle{display:block; flex:1}
+  nav .menu-dropdown{display:none; position:absolute; left:8px; right:8px; top:56px; background:#111; border:1px solid var(--line); border-radius:8px; padding:6px; z-index:50;}
+  nav .menu-dropdown.open{display:block}
+  nav .menu-dropdown a{display:block; padding:8px; color:#fff; text-decoration:none}
+}
+section{display:none; padding:18px}
+section.active{display:block}
+h2{margin:0 0 12px 0; padding-bottom:6px; border-bottom:1px solid var(--line); font-size:20px}
+h3{margin:18px 0 8px 0; font-size:16px; color:#ddd}
+.panel{background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; margin:10px 0}
+label{display:block; margin-top:10px; font-weight:600}
+input, select, textarea{width:100%; margin-top:6px; padding:10px; border:1px solid var(--line); border-radius:6px; background:#0c0c0c; color:#fff}
+textarea{min-height:80px; resize:vertical}
+.btn{display:inline-block; padding:10px 14px; border:1px solid var(--line); border-radius:6px; background:#1b1b1b; color:#fff; cursor:pointer; margin-top:10px}
+.btn.primary{background:#fff; color:#000; border-color:#fff}
+.btn.ghost{background:#0c0c0c}
+.btn.small{padding:6px 10px; font-size:13px}
+.row{display:flex; gap:10px; flex-wrap:wrap;}
+.row > *{flex:1}
+.entry-card{background:#0d0d0d; border:1px solid var(--line); border-radius:8px; padding:12px; margin:10px 0}
+.entry-actions{margin-top:8px}
+.pill{display:inline-block; border:1px solid var(--line); border-radius:999px; padding:3px 8px; margin:2px; font-size:12px; color:#ddd}
+.muted{color:#aaa}
+.right{float:right}
+#syncBtn{position:fixed; right:12px; bottom:12px; z-index:60}
+</style>
+</head>
+<body>
+
+<header><strong>Matty Campbell Building</strong></header>
+
+<nav>
+  <button class="menu-toggle" id="menuToggle">☰ Menu</button>
+  <div class="menu-scroll" id="menuScroll">
+    <button onclick="show('home')">Home</button>
+    <button onclick="show('work')">Work Log</button>
+    <button onclick="show('sites')">Job Sites</button>
+    <button onclick="show('tasks')">Tasks</button>
+    <button onclick="show('calendar')">Calendar</button>
+    <button onclick="show('materials')">Materials</button>
+    <button onclick="show('cutting')">Cutting List</button>
+    <button onclick="show('reports')">Reports</button>
+    <button onclick="show('settings')">Settings</button>
+  </div>
+  <div class="menu-dropdown" id="menuDropdown">
+    <a href="#" onclick="show('home')">Home</a>
+    <a href="#" onclick="show('work')">Work Log</a>
+    <a href="#" onclick="show('sites')">Job Sites</a>
+    <a href="#" onclick="show('tasks')">Tasks</a>
+    <a href="#" onclick="show('calendar')">Calendar</a>
+    <a href="#" onclick="show('materials')">Materials</a>
+    <a href="#" onclick="show('cutting')">Cutting List</a>
+    <a href="#" onclick="show('reports')">Reports</a>
+    <a href="#" onclick="show('settings')">Settings</a>
+    <a href="login.html" onclick="sessionStorage.removeItem('loggedIn')">Logout</a>
+  </div>
+</nav>
+
+<!-- Home -->
+<section id="home" class="active">
+  <h2>Dashboard</h2>
+  <h3>Upcoming Events</h3>
+  <div id="homeEvents"></div>
+  <h3>Recent Work Logs</h3>
+  <div id="homeLogs"></div>
+  <h3>Pending Materials</h3>
+  <div id="homeMaterials"></div>
+</section>
+
+<!-- Work Log -->
+<section id="work">
+  <h2>Work Log</h2>
+  <div class="panel">
+    <label for="logDate">Date</label>
+    <input type="date" id="logDate" />
+    <label for="logSite">Job Site</label>
+    <select id="logSite"></select>
+    <label>Tasks</label>
+    <div id="taskRows"></div>
+    <button class="btn ghost" id="addTaskRowBtn">+ Add Task Row</button>
+    <label for="logNotes">Notes</label>
+    <textarea id="logNotes" placeholder="Notes (optional)"></textarea>
+    <div class="row">
+      <button class="btn primary" id="saveLogBtn">Save Log</button>
+      <button id="cancelLogBtn" class="btn" style="display:none;">Cancel Edit</button>
+    </div>
+  </div>
+  <div id="logsList"></div>
+</section>
+
+<!-- Job Sites -->
+<section id="sites">
+  <h2>Job Sites</h2>
+  <div class="panel">
+    <input type="hidden" id="editSiteIndex" />
+    <label for="siteName">Name</label>
+    <input id="siteName" placeholder="e.g. 12 Example St – Kitchen Reno" />
+    <label for="siteAddress">Address</label>
+    <input id="siteAddress" placeholder="Address" />
+    <label for="siteContact">Contact Info</label>
+    <input id="siteContact" placeholder="Name / Phone / Email" />
+    <label for="siteNotes">Notes</label>
+    <textarea id="siteNotes" placeholder="Notes"></textarea>
+    <div class="row">
+      <button class="btn primary" id="saveSiteBtn">Save Site</button>
+      <button id="cancelSiteBtn" class="btn" style="display:none;">Cancel Edit</button>
+    </div>
+  </div>
+  <div id="sitesList"></div>
+</section>
+
+<!-- Tasks -->
+<section id="tasks">
+  <h2>Tasks</h2>
+  <div class="panel">
+    <label for="newTask">New Task</label>
+    <input id="newTask" placeholder="e.g. Framing, Gib, Painting" />
+    <button class="btn primary" id="addTaskBtn">Add Task</button>
+  </div>
+  <div id="tasksList"></div>
+</section>
+
+<!-- Calendar -->
+<section id="calendar">
+  <h2>Calendar</h2>
+  <div class="panel">
+    <input type="hidden" id="editEventIndex" />
+    <label for="eventTitle">Title</label>
+    <input id="eventTitle" />
+    <label for="eventDateTime">Date & Time</label>
+    <input type="datetime-local" id="eventDateTime" />
+    <label for="eventSite">Job Site</label>
+    <select id="eventSite"></select>
+    <label for="eventNotes">Notes</label>
+    <textarea id="eventNotes"></textarea>
+    <div class="row">
+      <button class="btn primary" id="saveEventBtn">Save Event</button>
+      <button id="cancelEventBtn" class="btn" style="display:none;">Cancel Edit</button>
+    </div>
+  </div>
+  <div id="eventsList"></div>
+</section>
+
+<!-- Materials -->
+<section id="materials">
+  <h2>Materials</h2>
+  <div class="panel">
+    <input type="hidden" id="editMaterialIndex" />
+    <label for="matName">Material</label>
+    <input id="matName" />
+    <label for="matSite">Job Site</label>
+    <select id="matSite"></select>
+    <label for="matDue">Due Date</label>
+    <input type="date" id="matDue" />
+    <label for="matNotes">Notes</label>
+    <textarea id="matNotes"></textarea>
+    <label>Status</label>
+    <select id="matStatus">
+      <option>Pending</option>
+      <option>Confirmed</option>
+    </select>
+    <div class="row">
+      <button class="btn primary" id="saveMaterialBtn">Save Material</button>
+      <button id="cancelMaterialBtn" class="btn" style="display:none;">Cancel Edit</button>
+    </div>
+  </div>
+  <div id="materialsList"></div>
+</section>
+
+<!-- Cutting List -->
+<section id="cutting">
+  <h2>Cutting List</h2>
+  <div class="panel">
+    <label for="cuttingItem">Item</label>
+    <input id="cuttingItem" placeholder="Enter cutting item" />
+    <button class="btn primary" id="addCutBtn">Add</button>
+  </div>
+  <div id="cuttingList"></div>
+</section>
+
+<!-- Reports -->
+<section id="reports">
+  <h2>Reports</h2>
+  <div class="panel">
+    <label for="reportSite">Select Site</label>
+    <select id="reportSite" onchange="renderReport()"></select>
+  </div>
+  <div id="reportOutput"></div>
+</section>
+
+<!-- Settings -->
+<section id="settings">
+  <h2>Settings</h2>
+  <div class="panel">
+    <button class="btn primary" id="clearAllBtn">Clear All Data</button>
+  </div>
+</section>
+
+<button id="syncBtn" class="btn" title="Sync Now">🔄</button>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>
